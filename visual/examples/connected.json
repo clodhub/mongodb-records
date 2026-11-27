@@ -1,0 +1,103 @@
+{
+  "schemaVersion": 1,
+  "id": "mongodb-records-connected",
+  "title": "MongoDB records: connected consumer",
+  "status": "example",
+  "view": "component",
+  "focus": "component",
+  "definitions": [
+    {
+      "id": "com.clodhub.mongodb-records",
+      "name": "MongoDB records",
+      "kind": "component",
+      "status": "example",
+      "package": "pkg:clod/com.clodhub/mongodb-records",
+      "version": "0.1.0",
+      "ports": [
+        {
+          "id": "records",
+          "name": "Records",
+          "direction": "output",
+          "kind": "interface",
+          "type": "com.clodhub/records",
+          "version": "1.0.0"
+        }
+      ],
+      "settings": [
+        {
+          "id": "database",
+          "name": "Database",
+          "type": "string",
+          "required": false,
+          "secret": false,
+          "default": "shop"
+        },
+        {
+          "id": "uri",
+          "name": "Uri",
+          "type": "string",
+          "required": false,
+          "secret": true
+        },
+        {
+          "id": "uriVariable",
+          "name": "Urivariable",
+          "type": "string",
+          "required": false,
+          "secret": false,
+          "default": "MONGODB_URI"
+        }
+      ]
+    },
+    {
+      "id": "consumer",
+      "name": "Example application consumer",
+      "kind": "application",
+      "status": "example",
+      "revision": "0.1.0",
+      "ports": [
+        {
+          "id": "records",
+          "name": "Records",
+          "direction": "input",
+          "kind": "interface",
+          "type": "com.clodhub/records",
+          "version": "1.0.0",
+          "required": true,
+          "cardinality": "one"
+        }
+      ],
+      "settings": []
+    }
+  ],
+  "instances": [
+    {
+      "id": "component",
+      "name": "MongoDB records",
+      "definition": "com.clodhub.mongodb-records",
+      "configuration": {
+        "uri": {
+          "secretRef": "example/uri"
+        }
+      }
+    },
+    {
+      "id": "consumer",
+      "name": "Example consumer",
+      "definition": "consumer",
+      "configuration": {}
+    }
+  ],
+  "connections": [
+    {
+      "source": {
+        "instance": "component",
+        "port": "records"
+      },
+      "target": {
+        "instance": "consumer",
+        "port": "records"
+      }
+    }
+  ]
+}

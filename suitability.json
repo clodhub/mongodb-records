@@ -1,0 +1,73 @@
+{
+  "format": 1,
+  "jobs": [
+    "data-store"
+  ],
+  "profiles": [
+    {
+      "id": "atlas-free",
+      "load": {
+        "storedMegabytes": 512
+      },
+      "cost": "free",
+      "regions": [
+        "any"
+      ],
+      "compliance": [],
+      "provider": {
+        "name": "MongoDB Atlas",
+        "tier": "Free cluster (M0)",
+        "limitsSource": "https://www.mongodb.com/docs/atlas/reference/free-shared-limitations"
+      },
+      "notes": "Checked 2026-11-26 on the Atlas free cluster limits page and https://www.mongodb.com/pricing. Storage 0.5 GB (512 MB on the pricing page), counting documents and their indexes. 100 read and write operations a second and 500 connections; the load keys cannot express either, so neither is in load; every request that reads or writes records costs at least one operation, and a booking several. Also: 10 GB in and 10 GB out per rolling seven days, 500 collections and 100 databases, database names up to 38 bytes, documents nested at most 50 levels, MongoDB 8.0. Atlas pauses a free cluster after 30 days with no connections. MongoDB describes the free cluster as for learning and exploring. One free cluster per Atlas project."
+    },
+    {
+      "id": "atlas-flex",
+      "load": {
+        "storedMegabytes": 5120
+      },
+      "cost": "metered",
+      "regions": [
+        "any"
+      ],
+      "compliance": [],
+      "provider": {
+        "name": "MongoDB Atlas",
+        "tier": "Flex cluster",
+        "limitsSource": "https://www.mongodb.com/docs/atlas/reference/flex-limitations/"
+      },
+      "notes": "Checked 2026-11-26 on the Atlas Flex limitations page and https://www.mongodb.com/pricing. Storage 5 GB, counting documents and their indexes; 500 operations a second and 500 connections (not expressible as load keys). Priced by operations a second, billed hourly: $8 a month at 0 to 100 operations a second up to $30 a month at 400 to 500, assuming continuous use; one daily snapshot, no point-in-time restore. MongoDB describes Flex as for application development and testing. Prices change; check the pricing page before quoting them."
+    },
+    {
+      "id": "atlas-dedicated",
+      "load": {},
+      "cost": "metered",
+      "regions": [
+        "any"
+      ],
+      "compliance": [],
+      "provider": {
+        "name": "MongoDB Atlas",
+        "tier": "Dedicated cluster (M10 and larger)",
+        "limitsSource": "https://www.mongodb.com/pricing"
+      },
+      "notes": "Checked 2026-11-26 on https://www.mongodb.com/pricing. Billed hourly from $0.08 an hour for M10 (10 to 128 GB of storage, 2 GB of memory, 2 vCPUs), starting at $56.94 a month; larger tiers reach 4 TB per cluster and sharded clusters beyond, so load has no limit for a shop. Storage, data transfer and backups add to the price, which varies by cloud provider and region. Prices change; check the pricing page before quoting them."
+    },
+    {
+      "id": "own-hardware",
+      "load": {},
+      "cost": "none",
+      "regions": [
+        "any"
+      ],
+      "compliance": [],
+      "provider": {
+        "name": "MongoDB Community Server on the owner's machine",
+        "tier": "own hardware",
+        "limitsSource": null
+      },
+      "notes": "No provider limits apply and none were measured: limitsSource is null. One mongod on the shop's machine (the platform suite runs MongoDB 8.2) with its data folder backed up with the machine; capacity depends on the machine and is not stated here. The machine, its electricity, backups and keeping MongoDB updated are the owner's cost and work."
+    }
+  ],
+  "notes": "Limits and prices for the three Atlas profiles come only from the pages fetched on 2026-11-26: https://www.mongodb.com/docs/atlas/reference/free-shared-limitations, https://www.mongodb.com/docs/atlas/reference/flex-limitations/ and https://www.mongodb.com/pricing. The own-hardware profile cites no source."
+}

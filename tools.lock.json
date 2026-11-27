@@ -1,0 +1,9 @@
+{
+  "format": 1,
+  "dependencies": [],
+  "tools": {
+    "node": "26.5",
+    "npm": "11.17",
+    "mongod": "8.2"
+  }
+}

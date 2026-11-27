@@ -1,0 +1,17 @@
+{
+  "name": "mongodb-records-platform-check",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "mongodb": "7.1.0"
+  },
+  "overrides": {
+    "@mongodb-js/saslprep": "1.4.6",
+    "bson": "7.2.0",
+    "mongodb-connection-string-url": "7.0.1",
+    "tr46": "5.1.1",
+    "webidl-conversions": "7.0.0",
+    "whatwg-url": "14.2.0"
+  }
+}

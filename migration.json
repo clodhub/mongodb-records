@@ -1,0 +1,47 @@
+{
+  "format": 1,
+  "stores": [
+    {
+      "id": "records",
+      "schema": {
+        "name": "com.clodhub/records-line",
+        "version": "1.0.0",
+        "file": "interfaces/records-line.schema.json"
+      }
+    }
+  ],
+  "export": [
+    {
+      "format": "ndjson",
+      "portable": true,
+      "operation": "exportAll",
+      "description": "Records.exportAll: one line per index and per document, collections in name order, dates as {\"$date\": ISO text}: the format memory-records reads and writes. ObjectId values written by other programs come out as their hexadecimal text."
+    }
+  ],
+  "import": [
+    {
+      "format": "ndjson",
+      "portable": true,
+      "operation": "importAll"
+    }
+  ],
+  "steps": [],
+  "verification": {
+    "counts": true,
+    "checksums": "none: compare the exports of the two stores as data, document by document by collection and _id, and index by index by key. They hold the same documents and indexes, but not the same text: the order of a collection's documents and indexes, and of the fields an update added, can differ between stores",
+    "sampleReadBack": 20,
+    "endToEnd": "tests/web.test.ts"
+  },
+  "limits": {
+    "maxMegabytes": 256,
+    "requiresStop": true,
+    "cannotPreserve": [
+      "documents that expire between the export and the import",
+      "index names and indexes of kinds outside the records class (text, geospatial, hashed, partial)",
+      "values outside the records class (Decimal128, binary, regular expressions) written by other programs"
+    ]
+  },
+  "retention": {
+    "afterRemovalDays": 0
+  }
+}

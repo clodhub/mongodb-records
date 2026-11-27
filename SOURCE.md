@@ -1,0 +1,30 @@
+# Source mapping
+
+Reference revision: `219d7dc979278f850fe0efd83c5e11eee26c3217` of `george-mcintyre/totalsculpt` (the totalsculpt.com web monorepo). Paths below are relative to that repository's root.
+
+The source keeps its data in MongoDB through the official driver (`mongodb` ^7.1.0, resolved to 7.1.0 in `web/pnpm-lock.yaml:2184-2209,5067-5071`; `web/apps/beauty-center/package.json:20`) and calls the driver from every route. This component is the source's MongoDB access behind the records class: the operations the source uses, with the records class's checks in front of them.
+
+- `implementation/server/records.ts` <- the client and its collections:
+  - one client promise per process kept on `globalThis`, the connection string from `MONGODB_URI` and the database name: `web/apps/beauty-center/src/lib/mongodb.ts:1-27`;
+  - the collection accessors over `getDb()`: `web/apps/beauty-center/src/lib/collections.ts:126-139,201-230`;
+  - `findOneAndUpdate` with the driver's default result (the document, or null): `web/apps/beauty-center/src/lib/reservation-fulfilment.ts:168-171,239-242`, `web/apps/beauty-center/src/app/api/special-pricing/route.ts:206-210`;
+  - the duplicate key error (code 11000) that the gift card code retry tests: `web/apps/beauty-center/src/lib/gift-fulfilment.ts:76-78,91-138`;
+  - the indexes: `web/apps/beauty-center/src/lib/db-init.ts:3-43`.
+  - Generalised: the database name is the `database` setting (the source read `MONGODB_DB`, default `totalsculpt`) and the variable holding the connection string is the `uriVariable` setting; a missing connection string is `not-configured` (the source fell back to `mongodb://localhost:27017`); the client is shared in every environment, not only in development, counted by its openers and closed by the last `close()`; the driver is imported only when the store opens, from the application's own installation, and the client is created with `ignoreUndefined`; driver errors become the records class's errors; an index created again with other options replaces the old one (MongoDB refuses it); an upsert whose filter fixes no `_id` sends a generated text one (`$setOnInsert`), where MongoDB would make an ObjectId.
+  - Added, not in the source: `exportAll` and `importAll` in the records class's ndjson format, with all-or-nothing import.
+  - Left behind: `ObjectId` ids (`new ObjectId(id)` and `ObjectId.isValid` in `web/apps/beauty-center/src/lib/reservation-fulfilment.ts:115-119`, `web/apps/beauty-center/src/app/api/special-pricing/route.ts:207`, `web/apps/beauty-center/src/app/api/promotions/route.ts:167`; `_id?: ObjectId` in `web/apps/beauty-center/src/lib/collections.ts:5,21,33,69,111,154,171-173,190`): ids are text from `newId()`. Cursors (`.sort().limit().project()`) become `find` options.
+- `implementation/server/subset.ts` <- the query and update forms the source sends, which this file checks and writes in the form MongoDB applies as the records class does:
+  - equality, `$in`, `$or` and claims with `returnDocument: 'before'`: `web/apps/beauty-center/src/app/api/reservations/cancel/route.ts:19-24`, `web/apps/beauty-center/src/app/api/special-pricing/approve/route.ts:47-51`;
+  - `$or` with a date comparison in `countDocuments`: `web/apps/beauty-center/src/app/api/reserve/route.ts:197-203`;
+  - `$ne: null` with `$lte` in `updateMany`: `web/apps/beauty-center/src/lib/promotions.ts:7-15`;
+  - `$inc` with `$set`: `web/apps/beauty-center/src/app/api/special-pricing/approve/route.ts:86-89`;
+  - `$lt` on dates, then sort and projection: `web/apps/beauty-center/src/app/api/special-pricing/vouchers/route.ts:29-38`, `web/apps/beauty-center/src/app/api/promotions/featured/route.ts:9`, `web/apps/beauty-center/src/app/api/reservations/status/route.ts:14-17`;
+  - upsert of a settings document under a text `_id`: `web/apps/beauty-center/src/lib/settings.ts:5,21-27`.
+  - Generalised: memory-records' checks (`components/memory-records/implementation/server/engine.ts`: names, document values, filter operators, updates, sort, projection, indexes, the ndjson lines) with its error codes, applied before the driver is called, because MongoDB takes much more: regular expressions, `$where`, `$expr`, functions (which the driver drops, so a filter with one matches everything), undefined values (which the driver drops with `ignoreUndefined`). Comparisons with a value that is not a number, text or date become a condition that matches nothing, since MongoDB would compare null, booleans and objects within their own type; a `$set` of undefined becomes an `$unset`, as memory-records applies it; a field and a field inside it in one update are refused, as MongoDB refuses them; expiry is a whole number of seconds, as MongoDB keeps it; field names with a NUL character are refused, as the driver refuses them; an upsert that inserts with a field its filter gives twice (MongoDB code 54) is `invalid-filter`.
+  - Added, not in the source: the rule for which `_id` MongoDB takes for an upserted document (`upsertId`), found by trying MongoDB 8.2: an equality on `_id`, directly, by `$eq`, by a one-value `$in`, inside `$and` or a one-clause `$or`, or `$set._id`.
+- `implementation/server/settings.ts`: new; the settings template clod renders at install.
+- `implementation/server/index.ts`: new; the entry module.
+- `tests/web.test.ts`, `tests/behaviours.ts`: new; the records class's behaviours, the subset's limits and the source's queries above over the records class's driver stand-in, and the connection over a stand-in for the mongodb package (`tests/fixtures/fake-mongodb.mjs`).
+- `tests/fixtures/driver.mjs`: a byte copy of the records class's driver stand-in (`classes/records-class/driver.mjs`); `tests/fixtures/records.ts`: a byte copy of memory-records' engine, which the stand-in runs on and which produces the memory-records export the tests import.
+- `tests/mongodb/`: new; the platform suite and its npm project, whose `package-lock.json` pins mongodb 7.1.0 and the dependency versions of the source's `web/pnpm-lock.yaml` (through `overrides`).
+- `examples/consumer.ts`: new.

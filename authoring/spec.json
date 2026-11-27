@@ -1,0 +1,706 @@
+{
+  "name": "mongodb-records",
+  "version": "0.1.0",
+  "sourceRevision": "219d7dc979278f850fe0efd83c5e11eee26c3217",
+  "title": "MongoDB records",
+  "description": "Collections of documents in a MongoDB database, through the MongoDB Node driver 7 the application installs, with the records class's query subset: for a shop on a hosting provider with MongoDB Atlas, or with MongoDB on the owner's machine.",
+  "facilities": [
+    {
+      "id": "records",
+      "description": "Document collections in MongoDB with the records class's filters, updates, sorting, unique and expiring indexes, export and import, checked before they reach the database"
+    }
+  ],
+  "provides": [
+    {
+      "id": "records",
+      "type": "com.clodhub/records",
+      "version": "1.0.0",
+      "path": "interfaces/records.json"
+    }
+  ],
+  "requires": [],
+  "collect": [
+    {
+      "id": "database",
+      "type": "string",
+      "grammar": "slug",
+      "required": false,
+      "secret": false,
+      "default": "shop"
+    },
+    {
+      "id": "uri",
+      "type": "string",
+      "grammar": "identifier",
+      "required": false,
+      "secret": true
+    },
+    {
+      "id": "uriVariable",
+      "type": "string",
+      "grammar": "environment",
+      "required": false,
+      "secret": false,
+      "default": "MONGODB_URI"
+    }
+  ],
+  "dependencies": [],
+  "tools": {
+    "node": "26.5",
+    "npm": "11.17",
+    "mongod": "8.2"
+  },
+  "suites": [
+    {
+      "id": "web",
+      "argv": [
+        "node",
+        "--test",
+        "tests/web.test.ts"
+      ]
+    },
+    {
+      "id": "mongodb",
+      "argv": [
+        "node",
+        "--test",
+        "tests/mongodb/mongodb.test.ts"
+      ],
+      "prepare": [
+        {
+          "argv": [
+            "npm",
+            "ci",
+            "--ignore-scripts",
+            "--no-audit",
+            "--no-fund"
+          ],
+          "cwd": "tests/mongodb",
+          "network": true
+        }
+      ],
+      "tools": {
+        "node": "26.5",
+        "npm": "11.17",
+        "mongod": "8.2"
+      },
+      "fixtures": [
+        "tests/mongodb/package.json",
+        "tests/behaviours.ts",
+        "tests/fixtures/records.ts"
+      ],
+      "locks": [
+        "tests/mongodb/package-lock.json",
+        "tools.lock.json"
+      ],
+      "network": false,
+      "timeoutSeconds": 300,
+      "scope": "platform"
+    }
+  ],
+  "templates": [
+    "implementation/server/settings.ts"
+  ],
+  "text": {
+    "purpose": "The web shop keeps its bookings, gift cards, promotions, member prices and settings as documents. This component keeps them in a MongoDB database through the MongoDB Node driver 7 that the application installs (`mongodb`, imported only when the store opens), so the shop runs the same on a serverless host such as Netlify or Vercel and on its own machine. It implements the records class, the interface memory-records implements: the same filters (equality on dotted paths, `$eq $ne $gt $gte $lt $lte $in $nin $exists`, `$or`, `$and`), updates (`$set $unset $inc`, upsert), sorting, projection, unique, sparse and expiring indexes, and `findOneAndUpdate` claims. MongoDB accepts much more than that subset, so every filter, update, document, index and collection name is checked before it is sent, with the class's error codes; ids are text, never `ObjectId`. Its export is the records class's ndjson format, so a shop moves between memory-records and MongoDB by export and import.",
+    "userInputs": "`database` names the MongoDB database (`shop`; at most 38 characters on Atlas). `uriVariable` names the environment variable that holds the connection string (`MONGODB_URI`). `uri` is the secret reference whose value the deployment puts in that variable: the connection string Atlas or the owner's server gives, such as `mongodb+srv://<user>:<secret>@<cluster>.mongodb.net/`.",
+    "integration": "The application installs `mongodb` 7 (the storefront pins 7.1.0 and lists it in Next.js's `serverExternalPackages`), opens the store once per process with `openRecords()` and passes it to every component that requires records (`records.collection(name)`). All openers in a process with the same connection string share one MongoDB client, kept on `globalThis`, so every Next.js route handler and every warm serverless function reuses its connections; the last `close()` closes it. Server only: the browser never sees records or the connection string.",
+    "infrastructure": "A MongoDB deployment and its connection string in the environment: an Atlas cluster (free, flex or dedicated) or MongoDB Community Server on the owner's machine. Atlas's free cluster holds 512 MB and takes 100 operations a second and 500 connections (https://www.mongodb.com/docs/atlas/reference/free-shared-limitations, checked 2026-11-26); `suitability.json` has the other profiles. MongoDB removes expired documents with its own monitor, once a minute by default, so callers check expiry dates themselves.",
+    "verification": "`tests/web.test.ts` runs the records class's behaviours over the class's driver stand-in (`tests/fixtures/driver.mjs`), the subset's limits (what is refused or rewritten before MongoDB sees it), the source's queries, a memory-records export imported unchanged and back, what reaches the driver (text ids first, upsert ids, comparisons outside the class sent as conditions that match nothing), the mapping of driver errors, index replacement, all-or-nothing import, the connection (the environment variable, one client per connection string, `not-configured`, `unavailable`, no driver installed), the settings template and the example. The platform suite `tests/mongodb/mongodb.test.ts` starts `mongod` on a free port with a temporary data folder and runs the same behaviours against MongoDB with the driver its `package-lock.json` pins (mongodb 7.1.0, the source's version), plus MongoDB's own expiry, the stored types, index replacement, import undo, data the source wrote with ObjectId ids, and the answers this store relies on from MongoDB ($setOnInsert, dropIndex, a refused changed index), which the records class's driver stand-in must give too. The records class's suite (`classes/records-class/check.mjs`) checks every shared behaviour over its driver stand-in.",
+    "scenarios": "A therapist's shop on Netlify keeps its bookings in Atlas's free cluster; each warm function reuses one client. A shop that outgrows one machine exports memory-records' data and imports it here. The owner backs up with `exportAll`, which memory-records or another MongoDB database imports.",
+    "updates": "Patch updates replace the files only; the documents stay in MongoDB, and the export is the records class's ndjson format, which every version reads. Removing the component leaves the database as it is; export it first to move to another records store."
+  },
+  "agentInstructions": "Select this component for the records slot when the shop runs on a serverless host (Netlify, Vercel) or the owner wants MongoDB; the recipe's records job chooses among its profiles atlas-free, atlas-flex, atlas-dedicated and own-hardware by the scale answer. Leave `database` at the recipe's value and `uriVariable` at `MONGODB_URI`, and set `uri` from the database reference question. Connect the provided `records` to every component that requires it. The application's package.json must list `mongodb` 7, and Next.js must keep it external (`serverExternalPackages: ['mongodb']`).",
+  "developerInstructions": "Create the database: an Atlas cluster (https://www.mongodb.com/cloud/atlas/register) with a database user and network access for the host, or `mongod` on the owner's machine. Put its connection string in the environment variable `uriVariable` names (`MONGODB_URI`), in the hosting provider's environment settings and never in the repository. On a serverless host every warm function keeps its own client: add `maxPoolSize=10` (or lower) to the connection string to stay within the cluster's connections. On Atlas, keep `database` to 38 characters. To move from memory-records, `exportAll()` there and `importAll()` here (and the reverse to move back). To bring data from a database the source wrote, open this store on it and `exportAll()`: its ObjectId values come out as their hexadecimal text, which `importAll()` takes into a new database.",
+  "suitability": {
+    "format": 1,
+    "jobs": [
+      "data-store"
+    ],
+    "profiles": [
+      {
+        "id": "atlas-free",
+        "load": {
+          "storedMegabytes": 512
+        },
+        "cost": "free",
+        "regions": [
+          "any"
+        ],
+        "compliance": [],
+        "provider": {
+          "name": "MongoDB Atlas",
+          "tier": "Free cluster (M0)",
+          "limitsSource": "https://www.mongodb.com/docs/atlas/reference/free-shared-limitations"
+        },
+        "notes": "Checked 2026-11-26 on the Atlas free cluster limits page and https://www.mongodb.com/pricing. Storage 0.5 GB (512 MB on the pricing page), counting documents and their indexes. 100 read and write operations a second and 500 connections; the load keys cannot express either, so neither is in load; every request that reads or writes records costs at least one operation, and a booking several. Also: 10 GB in and 10 GB out per rolling seven days, 500 collections and 100 databases, database names up to 38 bytes, documents nested at most 50 levels, MongoDB 8.0. Atlas pauses a free cluster after 30 days with no connections. MongoDB describes the free cluster as for learning and exploring. One free cluster per Atlas project."
+      },
+      {
+        "id": "atlas-flex",
+        "load": {
+          "storedMegabytes": 5120
+        },
+        "cost": "metered",
+        "regions": [
+          "any"
+        ],
+        "compliance": [],
+        "provider": {
+          "name": "MongoDB Atlas",
+          "tier": "Flex cluster",
+          "limitsSource": "https://www.mongodb.com/docs/atlas/reference/flex-limitations/"
+        },
+        "notes": "Checked 2026-11-26 on the Atlas Flex limitations page and https://www.mongodb.com/pricing. Storage 5 GB, counting documents and their indexes; 500 operations a second and 500 connections (not expressible as load keys). Priced by operations a second, billed hourly: $8 a month at 0 to 100 operations a second up to $30 a month at 400 to 500, assuming continuous use; one daily snapshot, no point-in-time restore. MongoDB describes Flex as for application development and testing. Prices change; check the pricing page before quoting them."
+      },
+      {
+        "id": "atlas-dedicated",
+        "load": {},
+        "cost": "metered",
+        "regions": [
+          "any"
+        ],
+        "compliance": [],
+        "provider": {
+          "name": "MongoDB Atlas",
+          "tier": "Dedicated cluster (M10 and larger)",
+          "limitsSource": "https://www.mongodb.com/pricing"
+        },
+        "notes": "Checked 2026-11-26 on https://www.mongodb.com/pricing. Billed hourly from $0.08 an hour for M10 (10 to 128 GB of storage, 2 GB of memory, 2 vCPUs), starting at $56.94 a month; larger tiers reach 4 TB per cluster and sharded clusters beyond, so load has no limit for a shop. Storage, data transfer and backups add to the price, which varies by cloud provider and region. Prices change; check the pricing page before quoting them."
+      },
+      {
+        "id": "own-hardware",
+        "load": {},
+        "cost": "none",
+        "regions": [
+          "any"
+        ],
+        "compliance": [],
+        "provider": {
+          "name": "MongoDB Community Server on the owner's machine",
+          "tier": "own hardware",
+          "limitsSource": null
+        },
+        "notes": "No provider limits apply and none were measured: limitsSource is null. One mongod on the shop's machine (the platform suite runs MongoDB 8.2) with its data folder backed up with the machine; capacity depends on the machine and is not stated here. The machine, its electricity, backups and keeping MongoDB updated are the owner's cost and work."
+      }
+    ],
+    "notes": "Limits and prices for the three Atlas profiles come only from the pages fetched on 2026-11-26: https://www.mongodb.com/docs/atlas/reference/free-shared-limitations, https://www.mongodb.com/docs/atlas/reference/flex-limitations/ and https://www.mongodb.com/pricing. The own-hardware profile cites no source."
+  },
+  "migration": {
+    "format": 1,
+    "stores": [
+      {
+        "id": "records",
+        "schema": {
+          "name": "com.clodhub/records-line",
+          "version": "1.0.0",
+          "file": "interfaces/records-line.schema.json"
+        }
+      }
+    ],
+    "export": [
+      {
+        "format": "ndjson",
+        "portable": true,
+        "operation": "exportAll",
+        "description": "Records.exportAll: one line per index and per document, collections in name order, dates as {\"$date\": ISO text}: the format memory-records reads and writes. ObjectId values written by other programs come out as their hexadecimal text."
+      }
+    ],
+    "import": [
+      {
+        "format": "ndjson",
+        "portable": true,
+        "operation": "importAll"
+      }
+    ],
+    "steps": [],
+    "verification": {
+      "counts": true,
+      "checksums": "none: compare the exports of the two stores as data, document by document by collection and _id, and index by index by key. They hold the same documents and indexes, but not the same text: the order of a collection's documents and indexes, and of the fields an update added, can differ between stores",
+      "sampleReadBack": 20,
+      "endToEnd": "tests/web.test.ts"
+    },
+    "limits": {
+      "maxMegabytes": 256,
+      "requiresStop": true,
+      "cannotPreserve": [
+        "documents that expire between the export and the import",
+        "index names and indexes of kinds outside the records class (text, geospatial, hashed, partial)",
+        "values outside the records class (Decimal128, binary, regular expressions) written by other programs"
+      ]
+    },
+    "retention": {
+      "afterRemovalDays": 0
+    }
+  },
+  "infrastructure": {
+    "accounts": [
+      "MongoDB Atlas, for the atlas-free, atlas-flex and atlas-dedicated profiles"
+    ],
+    "deployedReason": "No deployed service of its own: the documents live in a MongoDB database the owner provides (an Atlas cluster or a MongoDB server on the owner's machine), reached with the connection string in the environment."
+  },
+  "modules": {
+    "server": "server/index.ts"
+  },
+  "toolchains": {
+    "server": [
+      {
+        "name": "node",
+        "versionRange": ">=26.5.0 <27.0.0",
+        "probe": [
+          "node",
+          "--version"
+        ],
+        "install": {
+          "macos": [
+            "brew",
+            "install",
+            "node"
+          ],
+          "windows": [
+            "winget",
+            "install",
+            "--exact",
+            "--id",
+            "OpenJS.NodeJS"
+          ],
+          "linux": null
+        },
+        "manual": "Without the package manager, install Node 26 from nodejs.org (the installer, or the zip or tar archive with its folder put first on PATH); on Linux also from the NodeSource repository."
+      }
+    ]
+  },
+  "upstream": [
+    {
+      "name": "@mongodb-js/saslprep",
+      "version": "1.4.6",
+      "revision": "351125bdca5cc071e432b25605b411b00b2eb336",
+      "repository": "https://github.com/mongodb-js/devtools-shared.git",
+      "purl": "pkg:npm/%40mongodb-js/saslprep@1.4.6",
+      "licence": "MIT",
+      "notices": [
+        "notices/npm/%40mongodb-js%2Fsaslprep@1.4.6/0-LICENSE"
+      ],
+      "delivery": {
+        "kind": "build-time",
+        "manager": "npm",
+        "lock": "tests/mongodb/package-lock.json",
+        "digest": "2da0b4bd742af200d4663fb3e4a117a687dfea8467c21655142bf3128ad4d214",
+        "packagePath": "node_modules/@mongodb-js/saslprep",
+        "integrity": "sha512-y+x3H1xBZd38n10NZF/rEBlvDOOMQ6LKUTHqr8R9VkJ+mmQOYtJFxIlkkK8fZrtOiL6VixbOBWMbZGBdal3Z1g=="
+      }
+    },
+    {
+      "name": "@types/webidl-conversions",
+      "version": "7.0.3",
+      "revision": "sha512:0a2249bdc46d220cda7470985f0edda849cc3518e11999582b4e4c8fd3b292da95f2e553f1f0f6045381ed2d6ec011372a3d99fb85323e6170fc8c60c3f2c094",
+      "repository": "https://github.com/DefinitelyTyped/DefinitelyTyped.git",
+      "purl": "pkg:npm/%40types/webidl-conversions@7.0.3",
+      "licence": "MIT",
+      "notices": [
+        "notices/npm/%40types%2Fwebidl-conversions@7.0.3/0-LICENSE"
+      ],
+      "delivery": {
+        "kind": "build-time",
+        "manager": "npm",
+        "lock": "tests/mongodb/package-lock.json",
+        "digest": "2da0b4bd742af200d4663fb3e4a117a687dfea8467c21655142bf3128ad4d214",
+        "packagePath": "node_modules/@types/webidl-conversions",
+        "integrity": "sha512-CiJJvcRtIgzadHCYXw7dqEnMNRjhGZlYK05Mj9OyktqV8uVT8fD2BFOB7S1uwBE3Kj2Z+4UyPmFw/Ixgw/LAlA=="
+      }
+    },
+    {
+      "name": "@types/whatwg-url",
+      "version": "13.0.0",
+      "revision": "sha512:37c597a5b13a5a0ae2eca512beb99072aacc965299f6ec6461632dfa60921b035cd07b30f554135bb029a88e1736bc7afd268cd904090b330f0c45c4d39f2cf9",
+      "repository": "https://github.com/DefinitelyTyped/DefinitelyTyped.git",
+      "purl": "pkg:npm/%40types/whatwg-url@13.0.0",
+      "licence": "MIT",
+      "notices": [
+        "notices/npm/%40types%2Fwhatwg-url@13.0.0/0-LICENSE"
+      ],
+      "delivery": {
+        "kind": "build-time",
+        "manager": "npm",
+        "lock": "tests/mongodb/package-lock.json",
+        "digest": "2da0b4bd742af200d4663fb3e4a117a687dfea8467c21655142bf3128ad4d214",
+        "packagePath": "node_modules/@types/whatwg-url",
+        "integrity": "sha512-N8WXpbE6Wgri7KUSvrmQcqrMllKZ9uxkYWMt+mCSGwNc0Hsw9VQTW7ApqI4XNrx6/SaM2QQJCzMPDEXE058s+Q=="
+      }
+    },
+    {
+      "name": "bson",
+      "version": "7.2.0",
+      "revision": "0712bb15653093766a80bbd4ba104353cd4581e3",
+      "repository": "https://github.com/mongodb/js-bson.git",
+      "purl": "pkg:npm/bson@7.2.0",
+      "licence": "Apache-2.0",
+      "notices": [
+        "notices/npm/bson@7.2.0/0-LICENSE.md"
+      ],
+      "delivery": {
+        "kind": "build-time",
+        "manager": "npm",
+        "lock": "tests/mongodb/package-lock.json",
+        "digest": "2da0b4bd742af200d4663fb3e4a117a687dfea8467c21655142bf3128ad4d214",
+        "packagePath": "node_modules/bson",
+        "integrity": "sha512-YCEo7KjMlbNlyHhz7zAZNDpIpQbd+wOEHJYezv0nMYTn4x31eIUM2yomNNubclAt63dObUzKHWsBLJ9QcZNSnQ=="
+      }
+    },
+    {
+      "name": "memory-pager",
+      "version": "1.5.0",
+      "revision": "bccc3652145f9ceaaf1035ff1258580ca39d465d",
+      "repository": "https://github.com/mafintosh/memory-pager.git",
+      "purl": "pkg:npm/memory-pager@1.5.0",
+      "licence": "MIT",
+      "notices": [
+        "notices/npm/memory-pager@1.5.0/0-LICENSE"
+      ],
+      "delivery": {
+        "kind": "build-time",
+        "manager": "npm",
+        "lock": "tests/mongodb/package-lock.json",
+        "digest": "2da0b4bd742af200d4663fb3e4a117a687dfea8467c21655142bf3128ad4d214",
+        "packagePath": "node_modules/memory-pager",
+        "integrity": "sha512-ZS4Bp4r/Zoeq6+NLJpP+0Zzm0pR8whtGPf1XExKLJBAczGMnSi3It14OiNCStjQjM6NU1okjQGSxgEZN8eBYKg=="
+      }
+    },
+    {
+      "name": "mongodb",
+      "version": "7.1.0",
+      "revision": "b7cd1ef2dafd66f59fb6d9a54cbe3bc7d0a3eac1",
+      "repository": "https://github.com/mongodb/node-mongodb-native.git",
+      "purl": "pkg:npm/mongodb@7.1.0",
+      "licence": "Apache-2.0",
+      "notices": [
+        "notices/npm/mongodb@7.1.0/0-LICENSE.md"
+      ],
+      "delivery": {
+        "kind": "build-time",
+        "manager": "npm",
+        "lock": "tests/mongodb/package-lock.json",
+        "digest": "2da0b4bd742af200d4663fb3e4a117a687dfea8467c21655142bf3128ad4d214",
+        "packagePath": "node_modules/mongodb",
+        "integrity": "sha512-kMfnKunbolQYwCIyrkxNJFB4Ypy91pYqua5NargS/f8ODNSJxT03ZU3n1JqL4mCzbSih8tvmMEMLpKTT7x5gCg=="
+      }
+    },
+    {
+      "name": "mongodb-connection-string-url",
+      "version": "7.0.1",
+      "revision": "fef753e977586602cb1a4cbabe6af232ef9eac74",
+      "repository": "https://github.com/mongodb-js/mongodb-connection-string-url.git",
+      "purl": "pkg:npm/mongodb-connection-string-url@7.0.1",
+      "licence": "Apache-2.0",
+      "notices": [
+        "notices/npm/mongodb-connection-string-url@7.0.1/0-LICENSE"
+      ],
+      "delivery": {
+        "kind": "build-time",
+        "manager": "npm",
+        "lock": "tests/mongodb/package-lock.json",
+        "digest": "2da0b4bd742af200d4663fb3e4a117a687dfea8467c21655142bf3128ad4d214",
+        "packagePath": "node_modules/mongodb-connection-string-url",
+        "integrity": "sha512-h0AZ9A7IDVwwHyMxmdMXKy+9oNlF0zFoahHiX3vQ8e3KFcSP3VmsmfvtRSuLPxmyv2vjIDxqty8smTgie/SNRQ=="
+      }
+    },
+    {
+      "name": "punycode",
+      "version": "2.3.1",
+      "revision": "9e1b2cda98d215d3a73fcbfe93c62e021f4ba768",
+      "repository": "https://github.com/mathiasbynens/punycode.js.git",
+      "purl": "pkg:npm/punycode@2.3.1",
+      "licence": "MIT",
+      "notices": [
+        "notices/npm/punycode@2.3.1/0-LICENSE-MIT.txt"
+      ],
+      "delivery": {
+        "kind": "build-time",
+        "manager": "npm",
+        "lock": "tests/mongodb/package-lock.json",
+        "digest": "2da0b4bd742af200d4663fb3e4a117a687dfea8467c21655142bf3128ad4d214",
+        "packagePath": "node_modules/punycode",
+        "integrity": "sha512-vYt7UD1U9Wg6138shLtLOvdAu+8DsC/ilFtEVHcH+wydcSpNE20AfSOduf6MkRFahL5FY7X1oU7nKVZFtfq8Fg=="
+      }
+    },
+    {
+      "name": "sparse-bitfield",
+      "version": "3.0.3",
+      "revision": "922ad0e94c4134fa1de17ae456551f950eef528f",
+      "repository": "https://github.com/mafintosh/sparse-bitfield.git",
+      "purl": "pkg:npm/sparse-bitfield@3.0.3",
+      "licence": "MIT",
+      "notices": [
+        "notices/npm/sparse-bitfield@3.0.3/0-LICENSE"
+      ],
+      "delivery": {
+        "kind": "build-time",
+        "manager": "npm",
+        "lock": "tests/mongodb/package-lock.json",
+        "digest": "2da0b4bd742af200d4663fb3e4a117a687dfea8467c21655142bf3128ad4d214",
+        "packagePath": "node_modules/sparse-bitfield",
+        "integrity": "sha512-kvzhi7vqKTfkh0PZU+2D2PIllw2ymqJKujUcyPMd9Y75Nv4nPbGJZXNhxsgdQab2BmlDct1YnfQCguEvHr7VsQ=="
+      }
+    },
+    {
+      "name": "tr46",
+      "version": "5.1.1",
+      "revision": "1999828c4c60e8f5672f0eb1fd4387e3f194923a",
+      "repository": "https://github.com/jsdom/tr46.git",
+      "purl": "pkg:npm/tr46@5.1.1",
+      "licence": "MIT",
+      "notices": [
+        "notices/npm/tr46@5.1.1/0-LICENSE.md"
+      ],
+      "delivery": {
+        "kind": "build-time",
+        "manager": "npm",
+        "lock": "tests/mongodb/package-lock.json",
+        "digest": "2da0b4bd742af200d4663fb3e4a117a687dfea8467c21655142bf3128ad4d214",
+        "packagePath": "node_modules/tr46",
+        "integrity": "sha512-hdF5ZgjTqgAntKkklYw0R03MG2x/bSzTtkxmIRw/sTNV8YXsCJ1tfLAX23lhxhHJlEf3CRCOCGGWw3vI3GaSPw=="
+      }
+    },
+    {
+      "name": "webidl-conversions",
+      "version": "7.0.0",
+      "revision": "7b8f708ffd7476fb60d18cef75bbdf4e60831191",
+      "repository": "https://github.com/jsdom/webidl-conversions.git",
+      "purl": "pkg:npm/webidl-conversions@7.0.0",
+      "licence": "BSD-2-Clause",
+      "notices": [
+        "notices/npm/webidl-conversions@7.0.0/0-LICENSE.md"
+      ],
+      "delivery": {
+        "kind": "build-time",
+        "manager": "npm",
+        "lock": "tests/mongodb/package-lock.json",
+        "digest": "2da0b4bd742af200d4663fb3e4a117a687dfea8467c21655142bf3128ad4d214",
+        "packagePath": "node_modules/webidl-conversions",
+        "integrity": "sha512-VwddBukDzu71offAQR975unBIGqfKZpM+8ZX6ySk8nYhVoo5CYaZyzt3YBvYtRtO+aoGlqxPg/B87NGVZ/fu6g=="
+      }
+    },
+    {
+      "name": "whatwg-url",
+      "version": "14.2.0",
+      "revision": "414f17a3459b0872baee7a2b77e23953b8a5ccd9",
+      "repository": "https://github.com/jsdom/whatwg-url.git",
+      "purl": "pkg:npm/whatwg-url@14.2.0",
+      "licence": "MIT",
+      "notices": [
+        "notices/npm/whatwg-url@14.2.0/0-LICENSE.txt"
+      ],
+      "delivery": {
+        "kind": "build-time",
+        "manager": "npm",
+        "lock": "tests/mongodb/package-lock.json",
+        "digest": "2da0b4bd742af200d4663fb3e4a117a687dfea8467c21655142bf3128ad4d214",
+        "packagePath": "node_modules/whatwg-url",
+        "integrity": "sha512-De72GdQZzNTUBBChsXueQUnPKDkg/5A5zp7pFDuQAj5UFoENpiACU0wlCvzpAGnTkj++ihpKwKyYewn/XNUbKw=="
+      }
+    }
+  ],
+  "compatibility": {
+    "runtimes": {
+      "node": ">=26.5.0 <27.0.0"
+    },
+    "frameworks": {},
+    "dependencies": [
+      {
+        "name": "pkg:npm/%40mongodb-js/saslprep",
+        "version": "1.4.6",
+        "isolation": "isolated"
+      },
+      {
+        "name": "pkg:npm/%40types/webidl-conversions",
+        "version": "7.0.3",
+        "isolation": "isolated"
+      },
+      {
+        "name": "pkg:npm/%40types/whatwg-url",
+        "version": "13.0.0",
+        "isolation": "isolated"
+      },
+      {
+        "name": "pkg:npm/bson",
+        "version": "7.2.0",
+        "isolation": "isolated"
+      },
+      {
+        "name": "pkg:npm/memory-pager",
+        "version": "1.5.0",
+        "isolation": "isolated"
+      },
+      {
+        "name": "pkg:npm/mongodb",
+        "version": "7.1.0",
+        "isolation": "isolated"
+      },
+      {
+        "name": "pkg:npm/mongodb-connection-string-url",
+        "version": "7.0.1",
+        "isolation": "isolated"
+      },
+      {
+        "name": "pkg:npm/punycode",
+        "version": "2.3.1",
+        "isolation": "isolated"
+      },
+      {
+        "name": "pkg:npm/sparse-bitfield",
+        "version": "3.0.3",
+        "isolation": "isolated"
+      },
+      {
+        "name": "pkg:npm/tr46",
+        "version": "5.1.1",
+        "isolation": "isolated"
+      },
+      {
+        "name": "pkg:npm/webidl-conversions",
+        "version": "7.0.0",
+        "isolation": "isolated"
+      },
+      {
+        "name": "pkg:npm/whatwg-url",
+        "version": "14.2.0",
+        "isolation": "isolated"
+      }
+    ],
+    "styles": {
+      "scope": "none",
+      "namespaces": [],
+      "conflicts": []
+    }
+  },
+  "maintenance": {
+    "owners": [
+      "Level N Ltd"
+    ],
+    "contact": "https://github.com/clodhub/mongodb-records/issues",
+    "repository": "https://github.com/clodhub/mongodb-records",
+    "updates": {
+      "source": "https://github.com/clodhub/mongodb-records/releases",
+      "strategy": "manual"
+    }
+  },
+  "classes": [
+    {
+      "reference": {
+        "name": "pkg:clod/com.clodhub/records-class",
+        "version": "1.0.0",
+        "digest": "cc7f0bd4377270150015489ffa5c59fb4e1c0221471964c03e6b9c51d8ce10d2"
+      },
+      "descriptor": {
+        "format": 3,
+        "name": "pkg:clod/com.clodhub/records-class",
+        "version": "1.0.0",
+        "title": "Records",
+        "summary": "Collections of documents with the MongoDB query subset the web shop uses, export and import",
+        "category": "data-and-storage/documents",
+        "presentation": "none",
+        "provides": [
+          {
+            "type": "com.clodhub/records",
+            "version": "1.0.0",
+            "path": "classes/records-class/records.json",
+            "modules": {
+              "server": [
+                "server/index.ts"
+              ]
+            }
+          }
+        ],
+        "requires": [],
+        "settings": {
+          "type": "object",
+          "properties": {
+            "database": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,63}$"
+            },
+            "uri": {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "inventory": [
+          {
+            "path": "classes/records-class/check.mjs",
+            "digest": "ac50f2e0aef05c092caa061212c4ed0fc27fec58f2b66b067770e12928ffed4b"
+          },
+          {
+            "path": "classes/records-class/driver.mjs",
+            "digest": "4ff462fa980e487dad36db47325b98901d39bbe2326e62b16deced710ddba912"
+          },
+          {
+            "path": "classes/records-class/records-line.schema.json",
+            "digest": "70370aa9e63df0cf17cc83e08d0fdfb9af5773d7b86034e93c8f9d358dcca017"
+          },
+          {
+            "path": "classes/records-class/records.json",
+            "digest": "8025f4effb36d7ae07ee0343f517cdbf5ecdf5b11fb86f6684f509037049a9ed"
+          },
+          {
+            "path": "classes/records-class/records.ts",
+            "digest": "f4989bd36054bae7fd4fe56744d16050d9bb464d5f79081fbd372635975c91c3"
+          },
+          {
+            "path": "classes/records-class/runtime.mjs",
+            "digest": "1d85f0dae92d5c6c859cd48a4211a933718ae3e168554a2b00806183c4b661f0"
+          }
+        ],
+        "verification": [
+          {
+            "id": "shared",
+            "root": "package",
+            "argv": [
+              "node",
+              "classes/records-class/check.mjs"
+            ],
+            "cwd": ".",
+            "prepare": [],
+            "tools": {
+              "node": "26.5"
+            },
+            "fixtures": [
+              "classes/records-class/check.mjs",
+              "classes/records-class/driver.mjs",
+              "classes/records-class/records.ts"
+            ],
+            "locks": [],
+            "network": false,
+            "timeoutSeconds": 60,
+            "expectedExit": 0,
+            "scope": "required-local",
+            "requirements": []
+          }
+        ]
+      }
+    }
+  ],
+  "implements": [
+    {
+      "name": "pkg:clod/com.clodhub/records-class",
+      "version": "1.0.0",
+      "digest": "cc7f0bd4377270150015489ffa5c59fb4e1c0221471964c03e6b9c51d8ce10d2"
+    }
+  ],
+  "release": {
+    "channel": "features",
+    "fixes": []
+  },
+  "images": [],
+  "vulnerabilityWaivers": [],
+  "supportedPlatforms": [
+    "server"
+  ],
+  "licence": "Apache-2.0",
+  "licenceFile": "LICENCE",
+  "noticeFile": "NOTICE",
+  "platforms": [
+    "server"
+  ]
+}
