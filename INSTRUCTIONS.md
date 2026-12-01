@@ -3,7 +3,7 @@
 ## For the agent
 Select this component for the records slot when the shop runs on a serverless host (Netlify, Vercel) or the owner wants MongoDB; the recipe's records job chooses among its profiles atlas-free, atlas-flex, atlas-dedicated and own-hardware by the scale answer. Leave `database` at the recipe's value and `uriVariable` at `MONGODB_URI`, and set `uri` from the database reference question. Connect the provided `records` to every component that requires it. The application's package.json must list `mongodb` 7, and Next.js must keep it external (`serverExternalPackages: ['mongodb']`).
 
-- Select package `pkg:clod/com.clodhub/mongodb-records` version `0.1.0`.
+- Select package `pkg:clod/com.clodhub/mongodb-records` version `0.2.0`.
 - Settings to configure:
   - `database` (string, slug; optional; default `shop`)
   - `uri` (string, identifier; optional; secret, supplied only by reference)

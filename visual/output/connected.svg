@@ -23,7 +23,7 @@
 <text xml:space="preserve" text-anchor="start" x="51.62" y="-206.25" font-family="Helvetica,sans-Serif" font-size="10.00" fill="#edf2fa">Component | Example definition</text>
 <text xml:space="preserve" text-anchor="start" x="81.62" y="-196.25" font-family="Helvetica,sans-Serif" font-size="10.00" fill="#edf2fa">MongoDB records</text>
 <text xml:space="preserve" text-anchor="start" x="34.38" y="-186.25" font-family="Helvetica,sans-Serif" font-size="10.00" fill="#edf2fa">pkg:clod/com.clodhub/mongodb&#45;records</text>
-<text xml:space="preserve" text-anchor="start" x="72.25" y="-176.25" font-family="Helvetica,sans-Serif" font-size="10.00" fill="#edf2fa">Example version 0.1.0</text>
+<text xml:space="preserve" text-anchor="start" x="72.25" y="-176.25" font-family="Helvetica,sans-Serif" font-size="10.00" fill="#edf2fa">Example version 0.2.0</text>
 <text xml:space="preserve" text-anchor="start" x="9" y="-148" font-family="Helvetica,sans-Serif" font-size="12.00" fill="#edf2fa">INPUTS</text>
 <text xml:space="preserve" text-anchor="start" x="174.5" y="-148" font-family="Helvetica,sans-Serif" font-size="12.00" fill="#edf2fa">OUTPUTS</text>
 <polygon fill="#222b3a" stroke="none" points="3,-78 3,-138 66.12,-138 66.12,-78 3,-78"/>

@@ -54,7 +54,7 @@ A MongoDB deployment and its connection string in the environment: an Atlas clus
 - `node --test tests/mongodb/mongodb.test.ts` (mongodb, platform; tools: node 26.5, npm 11.17, mongod 8.2)
 
 ## Scenarios and presentation
-A therapist's shop on Netlify keeps its bookings in Atlas's free cluster; each warm function reuses one client. A shop that outgrows one machine exports memory-records' data and imports it here. The owner backs up with `exportAll`, which memory-records or another MongoDB database imports.
+A shop on Netlify keeps its bookings in Atlas's free cluster; each warm function reuses one client. A shop that outgrows one machine exports memory-records' data and imports it here. The owner backs up with `exportAll`, which memory-records or another MongoDB database imports.
 
 ## Updates and removal
 Patch updates replace the files only; the documents stay in MongoDB, and the export is the records class's ndjson format, which every version reads. Removing the component leaves the database as it is; export it first to move to another records store.

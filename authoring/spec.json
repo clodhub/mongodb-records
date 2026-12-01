@@ -1,6 +1,6 @@
 {
   "name": "mongodb-records",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "sourceRevision": "219d7dc979278f850fe0efd83c5e11eee26c3217",
   "title": "MongoDB records",
   "description": "Collections of documents in a MongoDB database, through the MongoDB Node driver 7 the application installs, with the records class's query subset: for a shop on a hosting provider with MongoDB Atlas, or with MongoDB on the owner's machine.",
@@ -107,7 +107,7 @@
     "integration": "The application installs `mongodb` 7 (the storefront pins 7.1.0 and lists it in Next.js's `serverExternalPackages`), opens the store once per process with `openRecords()` and passes it to every component that requires records (`records.collection(name)`). All openers in a process with the same connection string share one MongoDB client, kept on `globalThis`, so every Next.js route handler and every warm serverless function reuses its connections; the last `close()` closes it. Server only: the browser never sees records or the connection string.",
     "infrastructure": "A MongoDB deployment and its connection string in the environment: an Atlas cluster (free, flex or dedicated) or MongoDB Community Server on the owner's machine. Atlas's free cluster holds 512 MB and takes 100 operations a second and 500 connections (https://www.mongodb.com/docs/atlas/reference/free-shared-limitations, checked 2026-11-26); `suitability.json` has the other profiles. MongoDB removes expired documents with its own monitor, once a minute by default, so callers check expiry dates themselves.",
     "verification": "`tests/web.test.ts` runs the records class's behaviours over the class's driver stand-in (`tests/fixtures/driver.mjs`), the subset's limits (what is refused or rewritten before MongoDB sees it), the source's queries, a memory-records export imported unchanged and back, what reaches the driver (text ids first, upsert ids, comparisons outside the class sent as conditions that match nothing), the mapping of driver errors, index replacement, all-or-nothing import, the connection (the environment variable, one client per connection string, `not-configured`, `unavailable`, no driver installed), the settings template and the example. The platform suite `tests/mongodb/mongodb.test.ts` starts `mongod` on a free port with a temporary data folder and runs the same behaviours against MongoDB with the driver its `package-lock.json` pins (mongodb 7.1.0, the source's version), plus MongoDB's own expiry, the stored types, index replacement, import undo, data the source wrote with ObjectId ids, and the answers this store relies on from MongoDB ($setOnInsert, dropIndex, a refused changed index), which the records class's driver stand-in must give too. The records class's suite (`classes/records-class/check.mjs`) checks every shared behaviour over its driver stand-in.",
-    "scenarios": "A therapist's shop on Netlify keeps its bookings in Atlas's free cluster; each warm function reuses one client. A shop that outgrows one machine exports memory-records' data and imports it here. The owner backs up with `exportAll`, which memory-records or another MongoDB database imports.",
+    "scenarios": "A shop on Netlify keeps its bookings in Atlas's free cluster; each warm function reuses one client. A shop that outgrows one machine exports memory-records' data and imports it here. The owner backs up with `exportAll`, which memory-records or another MongoDB database imports.",
     "updates": "Patch updates replace the files only; the documents stay in MongoDB, and the export is the records class's ndjson format, which every version reads. Removing the component leaves the database as it is; export it first to move to another records store."
   },
   "agentInstructions": "Select this component for the records slot when the shop runs on a serverless host (Netlify, Vercel) or the owner wants MongoDB; the recipe's records job chooses among its profiles atlas-free, atlas-flex, atlas-dedicated and own-hardware by the scale answer. Leave `database` at the recipe's value and `uriVariable` at `MONGODB_URI`, and set `uri` from the database reference question. Connect the provided `records` to every component that requires it. The application's package.json must list `mongodb` 7, and Next.js must keep it external (`serverExternalPackages: ['mongodb']`).",
@@ -587,13 +587,13 @@
     {
       "reference": {
         "name": "pkg:clod/com.clodhub/records-class",
-        "version": "1.0.0",
-        "digest": "cc7f0bd4377270150015489ffa5c59fb4e1c0221471964c03e6b9c51d8ce10d2"
+        "version": "1.1.0",
+        "digest": "5fb144f48258b309c88ed423c3fb647e0ac89c3f4907b8e0249e49d407f1b5e6"
       },
       "descriptor": {
         "format": 3,
         "name": "pkg:clod/com.clodhub/records-class",
-        "version": "1.0.0",
+        "version": "1.1.0",
         "title": "Records",
         "summary": "Collections of documents with the MongoDB query subset the web shop uses, export and import",
         "category": "data-and-storage/documents",
@@ -629,7 +629,7 @@
         "inventory": [
           {
             "path": "classes/records-class/check.mjs",
-            "digest": "ac50f2e0aef05c092caa061212c4ed0fc27fec58f2b66b067770e12928ffed4b"
+            "digest": "51d7e24e6e6fd382ebce7412b77c67b5cb2c7399f2b80fd40357a49184911f04"
           },
           {
             "path": "classes/records-class/driver.mjs",
@@ -684,8 +684,8 @@
   "implements": [
     {
       "name": "pkg:clod/com.clodhub/records-class",
-      "version": "1.0.0",
-      "digest": "cc7f0bd4377270150015489ffa5c59fb4e1c0221471964c03e6b9c51d8ce10d2"
+      "version": "1.1.0",
+      "digest": "5fb144f48258b309c88ed423c3fb647e0ac89c3f4907b8e0249e49d407f1b5e6"
     }
   ],
   "release": {

@@ -29,7 +29,7 @@ test("the settings template names only declared plain settings and renders to th
   assert.deepEqual(rendered.rawSettings, { database: "shop", uriVariable: "MONGODB_URI" });
   assert.deepEqual(settingsFrom(rendered.rawSettings), DEFAULT_SETTINGS);
   assert.deepEqual(installedSettings(), DEFAULT_SETTINGS);
-  assert.deepEqual(settingsFrom({ database: "example-studio", uriVariable: "SHOP_DATABASE_URI" }), { database: "example-studio", uriVariable: "SHOP_DATABASE_URI" });
+  assert.deepEqual(settingsFrom({ database: "example-shop", uriVariable: "SHOP_DATABASE_URI" }), { database: "example-shop", uriVariable: "SHOP_DATABASE_URI" });
   assert.throws(() => settingsFrom({ database: "Bad Name" }), RangeError);
   assert.throws(() => settingsFrom({ uriVariable: "mongodb_uri" }), RangeError);
 });
@@ -70,14 +70,14 @@ test("what reaches the driver: a text _id first on a copy, and filters and updat
   const driver = createDriver();
   const records = await openRecords({ driver, settings: { database: database() } });
   const items = records.collection("services");
-  const input = { name: "Deep Facial", minutes: 60, gone: undefined };
+  const input = { name: "Example service 2", minutes: 60, gone: undefined };
   const { insertedId } = await items.insertOne(input);
   const sent = driver.calls.at(-1);
   assert.equal(sent.operation, "insertOne");
   assert.deepEqual(Object.keys(sent.args[0]), ["_id", "name", "minutes"]);
   assert.equal(sent.args[0]._id, insertedId);
   assert.notEqual(sent.args[0], input);
-  assert.deepEqual(input, { name: "Deep Facial", minutes: 60, gone: undefined });
+  assert.deepEqual(input, { name: "Example service 2", minutes: 60, gone: undefined });
   await items.find({ price: { $gte: null }, minutes: { $gt: 30, $lte: 60 } }, { sort: { minutes: -1 }, limit: 0, projection: {} });
   assert.deepEqual(driver.calls.at(-1).args, [{ price: { $in: [] }, minutes: { $gt: 30, $lte: 60 } }, { sort: { minutes: -1 } }]);
   await items.findOne({ _id: insertedId }, { limit: 5, skip: 0 });
@@ -89,7 +89,7 @@ test("what reaches the driver: a text _id first on a copy, and filters and updat
   await items.createIndexes([{ key: { name: 1 }, unique: false, sparse: false }, { key: { at: 1 }, expireAfterSeconds: 900 }]);
   assert.deepEqual(driver.calls.at(-1).args, [[{ key: { name: 1 } }, { key: { at: 1 }, expireAfterSeconds: 900 }]]);
   const before = driver.calls.length;
-  await code(items.find({ name: { $regex: "Facial" } }), "invalid-filter");
+  await code(items.find({ name: { $regex: "Item" } }), "invalid-filter");
   await code(items.updateOne({ _id: insertedId }, { $push: { tags: "x" } } as never), "invalid-update");
   await code(items.insertOne({ $where: "1" }), "invalid-document");
   assert.equal(driver.calls.length, before);
@@ -268,7 +268,7 @@ test("openRecords connects with the connection string in the variable uriVariabl
   assert.equal(client.uri, env.SHOP_DATABASE_URI);
   assert.equal(client.options.ignoreUndefined, true);
   assert.equal(client.connects, 1);
-  await first.collection("services").insertOne({ _id: "relaxing-massage", price: 6000 });
+  await first.collection("services").insertOne({ _id: "example-service-1", price: 6000 });
   assert.equal(await second.collection("services").countDocuments({}), 1);
   const other = await openRecords({ env, settings: { ...settings, database: database() } });
   assert.equal(fake.clients.length, before + 1);

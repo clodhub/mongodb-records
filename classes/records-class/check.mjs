@@ -31,75 +31,75 @@ assert.throws(() => records.collection('no spaces'), (error) => error.code === '
 // Copies in and out; dates survive; undefined fields are not stored; ids are generated or kept.
 const items = records.collection('items');
 const when = new Date('2026-03-01T09:30:00.000Z');
-const input = { name: 'Massage', tags: ['body'], nested: { minutes: 60 }, at: when, gone: undefined };
+const input = { name: 'Model', tags: ['red'], nested: { minutes: 60 }, at: when, gone: undefined };
 const { insertedId } = await items.insertOne(input);
 assert.match(insertedId, /^[0-9a-f]{24}$/);
 assert.equal(input._id, undefined);
 input.nested.minutes = 1;
 const stored = await items.findOne({ _id: insertedId });
-assert.deepEqual(stored, { _id: insertedId, name: 'Massage', tags: ['body'], nested: { minutes: 60 }, at: when });
+assert.deepEqual(stored, { _id: insertedId, name: 'Model', tags: ['red'], nested: { minutes: 60 }, at: when });
 assert.ok(stored.at instanceof Date);
 assert.equal(Object.hasOwn(stored, 'gone'), false);
 stored.nested.minutes = 2;
 assert.equal((await items.findOne({ _id: insertedId })).nested.minutes, 60);
-await items.insertOne({ _id: 'facial', name: 'Facial', tags: ['face', 'skin'], nested: { minutes: 45 }, price: 8000, at: new Date('2026-03-05T12:00:00Z') });
-await code(items.insertOne({ _id: 'facial', name: 'Again' }), 'duplicate-key');
+await items.insertOne({ _id: 'frame', name: 'Frame', tags: ['blue', 'green'], nested: { minutes: 45 }, price: 8000, at: new Date('2026-03-05T12:00:00Z') });
+await code(items.insertOne({ _id: 'frame', name: 'Again' }), 'duplicate-key');
 await code(items.insertOne({ _id: 'x', $bad: 1 }), 'invalid-document');
 await code(items.insertOne(JSON.parse('{"_id":"x","__proto__":{"admin":true}}')), 'invalid-document');
 await code(items.insertOne({ _id: 'x', 'nul\u0000name': 1 }), 'invalid-document');
-await items.insertOne({ _id: 'wrap', name: 'Wrap', tags: [], price: 5000, status: null, lines: [{ slug: 'a', minutes: 30 }, { slug: 'b', minutes: 15 }] });
+await items.insertOne({ _id: 'wheel', name: 'Wheel', tags: [], price: 5000, status: null, lines: [{ slug: 'a', minutes: 30 }, { slug: 'b', minutes: 15 }] });
 
 // Filters. Without a sort the order of the matches is not fixed, so unsorted results are compared sorted.
 const ids = async (filter, options) => {
   const found = (await items.find(filter, options)).map((doc) => doc._id);
   return options?.sort ? found : found.sort();
 };
-assert.deepEqual(await ids({ name: 'Facial' }), ['facial']);
-assert.deepEqual(await ids({ tags: 'skin' }), ['facial']);
+assert.deepEqual(await ids({ name: 'Frame' }), ['frame']);
+assert.deepEqual(await ids({ tags: 'green' }), ['frame']);
 assert.deepEqual(await ids({ 'nested.minutes': { $gte: 50 } }), [insertedId]);
-assert.deepEqual(await ids({ 'lines.slug': 'b' }), ['wrap']);
-assert.deepEqual(await ids({ price: { $ne: 8000 } }), [insertedId, 'wrap']);
-assert.deepEqual(await ids({ status: null }), [insertedId, 'facial', 'wrap']);
+assert.deepEqual(await ids({ 'lines.slug': 'b' }), ['wheel']);
+assert.deepEqual(await ids({ price: { $ne: 8000 } }), [insertedId, 'wheel']);
+assert.deepEqual(await ids({ status: null }), [insertedId, 'frame', 'wheel']);
 assert.deepEqual(await ids({ status: { $ne: null } }), []);
-assert.deepEqual(await ids({ price: { $exists: true } }), ['facial', 'wrap']);
+assert.deepEqual(await ids({ price: { $exists: true } }), ['frame', 'wheel']);
 assert.deepEqual(await ids({ price: { $exists: false } }), [insertedId]);
-assert.deepEqual(await ids({ _id: { $in: ['wrap', 'facial', 'none'] } }), ['facial', 'wrap']);
-assert.deepEqual(await ids({ _id: { $nin: ['wrap'] } }), [insertedId, 'facial']);
-assert.deepEqual(await ids({ price: { $gt: 5000, $lte: 8000 } }), ['facial']);
+assert.deepEqual(await ids({ _id: { $in: ['wheel', 'frame', 'none'] } }), ['frame', 'wheel']);
+assert.deepEqual(await ids({ _id: { $nin: ['wheel'] } }), [insertedId, 'frame']);
+assert.deepEqual(await ids({ price: { $gt: 5000, $lte: 8000 } }), ['frame']);
 assert.deepEqual(await ids({ at: { $lt: new Date('2026-03-02T00:00:00Z') } }), [insertedId]);
-assert.deepEqual(await ids({ name: { $gte: 'M' } }), [insertedId, 'wrap']);
-assert.deepEqual(await ids({ $or: [{ name: 'Wrap' }, { price: 8000 }] }), ['facial', 'wrap']);
-assert.deepEqual(await ids({ $and: [{ tags: 'face' }, { price: { $gt: 1 } }] }), ['facial']);
+assert.deepEqual(await ids({ name: { $gte: 'M' } }), [insertedId, 'wheel']);
+assert.deepEqual(await ids({ $or: [{ name: 'Wheel' }, { price: 8000 }] }), ['frame', 'wheel']);
+assert.deepEqual(await ids({ $and: [{ tags: 'blue' }, { price: { $gt: 1 } }] }), ['frame']);
 // Equality with an object needs the same fields in the same order; comparisons with other values match nothing.
 assert.deepEqual(await ids({ nested: { minutes: 60 } }), [insertedId]);
-assert.deepEqual(await ids({ lines: { slug: 'a', minutes: 30 } }), ['wrap']);
+assert.deepEqual(await ids({ lines: { slug: 'a', minutes: 30 } }), ['wheel']);
 assert.deepEqual(await ids({ lines: { minutes: 30, slug: 'a' } }), []);
-assert.deepEqual(await ids({ lines: { $in: [{ slug: 'b', minutes: 15 }] } }), ['wrap']);
+assert.deepEqual(await ids({ lines: { $in: [{ slug: 'b', minutes: 15 }] } }), ['wheel']);
 assert.deepEqual(await ids({ status: { $gte: null } }), []);
 assert.deepEqual(await ids({ nested: { $gt: {} } }), []);
 await code(items.find({ price: { $regex: 'x' } }), 'invalid-filter');
 await code(items.find({ price: undefined }), 'invalid-filter');
-await code(items.find({ name: /Fac/ }), 'invalid-filter');
-await code(items.find({ name: { $in: [/Fac/] } }), 'invalid-filter');
+await code(items.find({ name: /Fra/ }), 'invalid-filter');
+await code(items.find({ name: { $in: [/Fra/] } }), 'invalid-filter');
 await code(items.find({ '__proto__.admin': true }), 'invalid-filter');
 // The whole filter is checked before any document is read: on an empty collection, and past a part that decides.
 const none = records.collection('none');
 await code(none.find({ price: { $regex: 'x' } }), 'invalid-filter');
 await code(none.countDocuments({ $or: [{ a: 1 }, { b: { $where: 'x' } }] }), 'invalid-filter');
 await code(none.find({}, { projection: { a: 2 } }), 'invalid-filter');
-await code(items.find({ name: 'Facial', $or: [{ price: 8000 }, { price: { $regex: 'x' } }] }), 'invalid-filter');
+await code(items.find({ name: 'Frame', $or: [{ price: 8000 }, { price: { $regex: 'x' } }] }), 'invalid-filter');
 await code(items.find({ name: 'none', price: { $regex: 'x' } }), 'invalid-filter');
 assert.equal(await items.countDocuments({}), 3);
 assert.equal(await items.countDocuments({ price: { $gt: 0 } }), 2);
 
 // Sort, skip, limit and projection.
-assert.deepEqual(await ids({}, { sort: { price: -1 } }), ['facial', 'wrap', insertedId]);
-assert.deepEqual(await ids({}, { sort: { price: 1 } }), [insertedId, 'wrap', 'facial']);
-assert.deepEqual(await ids({}, { sort: { price: -1 }, skip: 1, limit: 1 }), ['wrap']);
-assert.deepEqual(await items.findOne({ _id: 'facial' }, { projection: { name: 1 } }), { _id: 'facial', name: 'Facial' });
-assert.deepEqual(await items.findOne({ _id: 'facial' }, { projection: { name: 1, _id: 0 } }), { name: 'Facial' });
-assert.deepEqual(await items.findOne({ _id: 'facial' }, { projection: { _id: 1 } }), { _id: 'facial' });
-assert.deepEqual(Object.keys(await items.findOne({ _id: 'wrap' }, { projection: { lines: 0, tags: 0 } })).sort(), ['_id', 'name', 'price', 'status']);
+assert.deepEqual(await ids({}, { sort: { price: -1 } }), ['frame', 'wheel', insertedId]);
+assert.deepEqual(await ids({}, { sort: { price: 1 } }), [insertedId, 'wheel', 'frame']);
+assert.deepEqual(await ids({}, { sort: { price: -1 }, skip: 1, limit: 1 }), ['wheel']);
+assert.deepEqual(await items.findOne({ _id: 'frame' }, { projection: { name: 1 } }), { _id: 'frame', name: 'Frame' });
+assert.deepEqual(await items.findOne({ _id: 'frame' }, { projection: { name: 1, _id: 0 } }), { name: 'Frame' });
+assert.deepEqual(await items.findOne({ _id: 'frame' }, { projection: { _id: 1 } }), { _id: 'frame' });
+assert.deepEqual(Object.keys(await items.findOne({ _id: 'wheel' }, { projection: { lines: 0, tags: 0 } })).sort(), ['_id', 'name', 'price', 'status']);
 assert.equal(await items.findOne({ name: 'none' }), null);
 // Across types: null and missing first, then numbers, texts (by code point), objects, booleans and dates.
 const mixed = records.collection('mixed');
@@ -111,30 +111,30 @@ assert.deepEqual((await mixed.find({}, { sort: { v: -1 } })).map((doc) => doc._i
 assert.deepEqual((await mixed.find({ v: { $gt: '\uFFFD' } })).map((doc) => doc._id), ['astral']);
 
 // Updates.
-assert.deepEqual(await items.updateOne({ _id: 'facial' }, { $set: { 'nested.minutes': 50, offer: { percent: 10 } }, $inc: { price: -500, sold: 1 } }),
+assert.deepEqual(await items.updateOne({ _id: 'frame' }, { $set: { 'nested.minutes': 50, offer: { percent: 10 } }, $inc: { price: -500, sold: 1 } }),
   { matchedCount: 1, modifiedCount: 1, upsertedId: null });
-const facial = await items.findOne({ _id: 'facial' });
-assert.equal(facial.nested.minutes, 50);
-assert.equal(facial.price, 7500);
-assert.equal(facial.sold, 1);
-assert.deepEqual(facial.offer, { percent: 10 });
-assert.deepEqual(await items.updateOne({ _id: 'facial' }, { $set: { price: 7500 } }), { matchedCount: 1, modifiedCount: 0, upsertedId: null });
-await items.updateOne({ _id: 'facial' }, { $unset: { offer: '' } });
-assert.equal(Object.hasOwn(await items.findOne({ _id: 'facial' }), 'offer'), false);
-await items.updateOne({ _id: 'facial' }, { $set: { note: 'x' } });
-await items.updateOne({ _id: 'facial' }, { $set: { note: undefined } });
-assert.equal(Object.hasOwn(await items.findOne({ _id: 'facial' }), 'note'), false);
+const frame = await items.findOne({ _id: 'frame' });
+assert.equal(frame.nested.minutes, 50);
+assert.equal(frame.price, 7500);
+assert.equal(frame.sold, 1);
+assert.deepEqual(frame.offer, { percent: 10 });
+assert.deepEqual(await items.updateOne({ _id: 'frame' }, { $set: { price: 7500 } }), { matchedCount: 1, modifiedCount: 0, upsertedId: null });
+await items.updateOne({ _id: 'frame' }, { $unset: { offer: '' } });
+assert.equal(Object.hasOwn(await items.findOne({ _id: 'frame' }), 'offer'), false);
+await items.updateOne({ _id: 'frame' }, { $set: { note: 'x' } });
+await items.updateOne({ _id: 'frame' }, { $set: { note: undefined } });
+assert.equal(Object.hasOwn(await items.findOne({ _id: 'frame' }), 'note'), false);
 assert.deepEqual(await items.updateOne({ _id: 'none' }, { $set: { a: 1 } }), { matchedCount: 0, modifiedCount: 0, upsertedId: null });
-await code(items.updateOne({ _id: 'facial' }, { $push: { tags: 'x' } }), 'invalid-update');
-await code(items.updateOne({ _id: 'facial' }, { $set: { _id: 'other' } }), 'invalid-update');
-await code(items.updateOne({ _id: 'facial' }, { $inc: { name: 1 } }), 'invalid-update');
-await code(items.updateOne({ _id: 'facial' }, { $set: { offer: {}, 'offer.percent': 5 } }), 'invalid-update');
-await code(items.updateOne({ _id: 'wrap' }, { $set: { 'status.note': 'x' } }), 'invalid-update');
+await code(items.updateOne({ _id: 'frame' }, { $push: { tags: 'x' } }), 'invalid-update');
+await code(items.updateOne({ _id: 'frame' }, { $set: { _id: 'other' } }), 'invalid-update');
+await code(items.updateOne({ _id: 'frame' }, { $inc: { name: 1 } }), 'invalid-update');
+await code(items.updateOne({ _id: 'frame' }, { $set: { offer: {}, 'offer.percent': 5 } }), 'invalid-update');
+await code(items.updateOne({ _id: 'wheel' }, { $set: { 'status.note': 'x' } }), 'invalid-update');
 const upserted = await items.updateOne({ _id: 'settings-1', kind: 'setting' }, { $set: { value: 'peak' } }, { upsert: true });
 assert.equal(upserted.upsertedId, 'settings-1');
 assert.deepEqual(await items.findOne({ _id: 'settings-1' }), { _id: 'settings-1', kind: 'setting', value: 'peak' });
 assert.deepEqual(await items.updateMany({ price: { $gt: 0 } }, { $set: { listed: true } }), { matchedCount: 2, modifiedCount: 2 });
-assert.deepEqual(await ids({ listed: true }), ['facial', 'wrap']);
+assert.deepEqual(await ids({ listed: true }), ['frame', 'wheel']);
 // A position past the end of an array fills the gap with null.
 const notes = records.collection('notes');
 await notes.insertOne({ _id: 'gap', tags: ['a'] });
@@ -163,17 +163,17 @@ assert.equal(await notes.findOneAndUpdate({ kind: 'fresh' }, { $set: { a: 1 } },
 assert.equal(await notes.countDocuments({ kind: 'fresh' }), 1);
 
 // findOneAndUpdate: before by default, after on request, upsert, and one winner when two callers race for a document.
-const before = await items.findOneAndUpdate({ _id: 'wrap' }, { $set: { status: 'held' } });
+const before = await items.findOneAndUpdate({ _id: 'wheel' }, { $set: { status: 'held' } });
 assert.equal(before.status, null);
-const after = await items.findOneAndUpdate({ _id: 'wrap' }, { $set: { status: 'paid' } }, { returnDocument: 'after' });
+const after = await items.findOneAndUpdate({ _id: 'wheel' }, { $set: { status: 'paid' } }, { returnDocument: 'after' });
 assert.equal(after.status, 'paid');
 assert.equal(await items.findOneAndUpdate({ _id: 'none' }, { $set: { a: 1 } }), null);
 const created = await items.findOneAndUpdate({ _id: 'made' }, { $set: { a: 1 } }, { upsert: true, returnDocument: 'after' });
 assert.deepEqual(created, { _id: 'made', a: 1 });
-const claims = await Promise.all([1, 2, 3].map(() => items.findOneAndUpdate({ _id: 'wrap', status: 'paid' }, { $set: { status: 'cancelled' } })));
+const claims = await Promise.all([1, 2, 3].map(() => items.findOneAndUpdate({ _id: 'wheel', status: 'paid' }, { $set: { status: 'cancelled' } })));
 assert.equal(claims.filter(Boolean).length, 1);
 const sortedClaim = await items.findOneAndUpdate({ listed: true }, { $set: { first: true } }, { sort: { price: 1 }, returnDocument: 'after' });
-assert.equal(sortedClaim._id, 'wrap');
+assert.equal(sortedClaim._id, 'wheel');
 
 // Deletes.
 assert.deepEqual(await items.deleteOne({ _id: 'made' }), { deletedCount: 1 });
